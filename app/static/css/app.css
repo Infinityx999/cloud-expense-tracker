@@ -233,3 +233,7 @@ a { text-decoration: none; }
   .topbar-actions { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Budget card header: let the status badge wrap below the amount instead of overflowing the card */
+.stat-card-budget > .d-flex { gap: .5rem; flex-wrap: wrap; }
+.stat-card-budget .status-badge { max-width: 100%; }
