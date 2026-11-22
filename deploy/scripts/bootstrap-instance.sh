@@ -58,6 +58,8 @@ unset SECRET_KEY DB_SECRET DATABASE_URL
 
 chown -R root:root $APP_DIR
 chmod -R go-w $APP_DIR
+# The app runs as 'expense'; give it one writable folder (never the code itself).
+mkdir -p $APP_DIR/instance && chown expense:expense $APP_DIR/instance
 
 echo "[bootstrap] configuring Nginx, systemd and CloudWatch agent"
 cp $APP_DIR/deploy/nginx/nginx.conf /etc/nginx/nginx.conf

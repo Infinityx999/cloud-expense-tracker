@@ -21,7 +21,12 @@ def create_app(config_name: str | None = None) -> Flask:
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_class)
     apply_runtime_env(app.config, config_name)
-    os.makedirs(app.instance_path, exist_ok=True)
+    try:
+        # Only needed for the local SQLite file / local receipts; production uses RDS + S3
+        # and may run from a read-only directory as an unprivileged user.
+        os.makedirs(app.instance_path, exist_ok=True)
+    except OSError:
+        pass
 
     _configure_logging(app)
 

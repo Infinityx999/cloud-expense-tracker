@@ -126,3 +126,16 @@ def test_gunicorn_serves_app(tmp_path):
     finally:
         proc.terminate()
         proc.wait(timeout=10)
+
+
+def test_starts_when_instance_folder_not_writable(monkeypatch, tmp_path):
+    """On EC2 the code folder is root-owned and Gunicorn runs as an unprivileged user."""
+    import app as app_pkg
+
+    def deny(*a, **k):
+        raise PermissionError("read-only")
+    monkeypatch.setattr(app_pkg.os, "makedirs", deny)
+    monkeypatch.setenv("SECRET_KEY", "x" * 32)
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'ro.db'}")
+    application = create_app("production")
+    assert application.test_client().get("/health").status_code == 200
