@@ -51,7 +51,9 @@ URL=$(out AppURL)
 
 echo "==> Packaging application"
 TMP=$(mktemp -d)
-( cd "$ROOT" && zip -qr "$TMP/app.zip" app deploy config.py wsgi.py run.py gunicorn.conf.py requirements.txt \
+( cd "$ROOT" && find app deploy -type d -exec chmod 755 {} + && find app deploy -type f -exec chmod 644 {} + \
+    && chmod 644 config.py wsgi.py run.py gunicorn.conf.py requirements.txt \
+    && zip -qr "$TMP/app.zip" app deploy config.py wsgi.py run.py gunicorn.conf.py requirements.txt \
     -x '*/__pycache__/*' '*.pyc' )
 aws s3 cp "$TMP/app.zip" "s3://$BUCKET/releases/app.zip" --region "$REGION" --only-show-errors \
   --sse AES256

@@ -20,6 +20,11 @@ mkdir -p /var/log/expense-tracker && chown expense:expense /var/log/expense-trac
 
 rm -rf $APP_DIR.new && mkdir -p $APP_DIR.new && unzip -q /tmp/app.zip -d $APP_DIR.new
 rm -rf $APP_DIR && mv $APP_DIR.new $APP_DIR
+# Zips built on Windows can carry owner-only (0700) permissions. Make the code
+# readable by the unprivileged 'expense' user (but writable by nobody except root).
+find $APP_DIR -type d -exec chmod 755 {} +
+find $APP_DIR -type f -exec chmod 644 {} +
+chmod 755 $APP_DIR/deploy/scripts/*.sh
 
 echo "[bootstrap] creating virtualenv"
 python3.11 -m venv $VENV
