@@ -1,0 +1,38 @@
+# Local production-like stack: Nginx -> Gunicorn/Flask -> PostgreSQL
+#   1. copy .env.example to .env and set SECRET_KEY and POSTGRES_PASSWORD
+#   2. docker compose up --build      then open http://localhost:8080
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: expensetracker
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d expensetracker"]
+      interval: 5s
+      retries: 10
+
+  web:
+    build: .
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      DATABASE_URL: postgresql+psycopg2://appuser:${POSTGRES_PASSWORD}@db:5432/expensetracker
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-}
+      SNS_TOPIC_ARN: ${SNS_TOPIC_ARN:-}
+      LOCAL_UPLOAD_DIR: /tmp/uploads
+    depends_on:
+      db: { condition: service_healthy }
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["8080:80"]
+    volumes:
+      - ./deploy/nginx/docker.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./app/static:/srv/static:ro
+    depends_on: [web]
+
+volumes:
+  pgdata:

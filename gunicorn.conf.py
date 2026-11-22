@@ -18,3 +18,4 @@ loglevel = os.environ.get("GUNICORN_LOG_LEVEL", "info")
 # Omit query strings? Keep path + status only; no cookies/headers are logged.
 access_log_format = '%({x-forwarded-for}i)s "%(r)s" %(s)s %(b)s %(M)sms'
 forwarded_allow_ips = "127.0.0.1"
+control_socket_disable = True  # not needed; avoids writing a socket into $HOME
