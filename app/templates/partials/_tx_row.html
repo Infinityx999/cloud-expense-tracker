@@ -1,0 +1,11 @@
+{% macro tx_icon(tx) %}
+{% set icons = {'Food':'bi-basket2-fill','Shopping':'bi-bag-fill','Transportation':'bi-bus-front-fill','Entertainment':'bi-film','Bills':'bi-receipt','Healthcare':'bi-heart-pulse-fill','Education':'bi-mortarboard-fill','Rent':'bi-house-door-fill','Travel':'bi-airplane-fill','Salary':'bi-briefcase-fill','Freelance':'bi-laptop','Investment':'bi-graph-up-arrow','Gift':'bi-gift-fill','Refund':'bi-arrow-counterclockwise'} %}
+<span class="tx-icon tx-icon-{{ tx.transaction_type }}" aria-hidden="true"><i class="bi {{ icons.get(tx.category, 'bi-three-dots') }}"></i></span>
+{% endmacro %}
+
+{% macro amount(tx) %}
+<span class="amount amount-{{ tx.transaction_type }}">
+  {{ '+' if tx.transaction_type == 'income' else '−' }}{{ tx.amount|money }}
+  <span class="visually-hidden">{{ tx.transaction_type }}</span>
+</span>
+{% endmacro %}

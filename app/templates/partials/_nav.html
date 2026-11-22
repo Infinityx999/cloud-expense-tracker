@@ -1,0 +1,45 @@
+{% set ep = request.endpoint or '' %}
+<div class="sidebar-inner">
+  <a class="brand" href="{{ url_for('dashboard.index') }}">
+    <span class="brand-mark"><i class="bi bi-cloud-check-fill"></i></span>
+    <span class="brand-text">Cloud<span>Ledger</span></span>
+  </a>
+
+  <nav class="nav-group" aria-label="Main">
+    <div class="nav-label">Overview</div>
+    <a class="nav-item {% if ep.startswith('dashboard') %}active{% endif %}" href="{{ url_for('dashboard.index') }}">
+      <i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span>
+    </a>
+    <a class="nav-item {% if ep.startswith('transactions') %}active{% endif %}" href="{{ url_for('transactions.index') }}">
+      <i class="bi bi-arrow-left-right"></i><span>Transactions</span>
+    </a>
+    <a class="nav-item {% if ep.startswith('budgets') %}active{% endif %}" href="{{ url_for('budgets.index') }}">
+      <i class="bi bi-bullseye"></i><span>Budgets</span>
+    </a>
+
+    <div class="nav-label">Quick add</div>
+    <a class="nav-item" href="{{ url_for('transactions.create', type='expense') }}">
+      <i class="bi bi-dash-circle"></i><span>New expense</span>
+    </a>
+    <a class="nav-item" href="{{ url_for('transactions.create', type='income') }}">
+      <i class="bi bi-plus-circle"></i><span>New income</span>
+    </a>
+    <a class="nav-item" href="{{ url_for('transactions.export_csv') }}">
+      <i class="bi bi-download"></i><span>Export CSV</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <span class="avatar" aria-hidden="true">{{ current_user.name[:1]|upper }}</span>
+      <div class="user-meta">
+        <div class="user-name">{{ current_user.name }}</div>
+        <div class="user-email">{{ current_user.email }}</div>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="nav-item nav-button w-100" type="submit"><i class="bi bi-box-arrow-right"></i><span>Log out</span></button>
+    </form>
+  </div>
+</div>

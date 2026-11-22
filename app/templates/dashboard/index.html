@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% from "partials/_budget_status.html" import status_badge, budget_bar %}
+{% from "partials/_tx_row.html" import tx_icon, amount %}
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Hi, {{ current_user.name.split(' ')[0] }}{% endblock %}
+{% block subheading %}Your finances for {{ month_label }}{% endblock %}
+{% block actions %}
+<div class="month-switch" role="group" aria-label="Change month">
+  <a class="btn btn-icon" href="{{ url_for('dashboard.index', month=prev_month) }}" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a>
+  <span class="month-pill">{{ month_label }}</span>
+  <a class="btn btn-icon {% if is_current_month %}disabled{% endif %}" href="{{ url_for('dashboard.index', month=next_month) }}" aria-label="Next month"><i class="bi bi-chevron-right"></i></a>
+</div>
+<a class="btn btn-primary d-none d-sm-inline-flex" href="{{ url_for('transactions.create') }}"><i class="bi bi-plus-lg me-1"></i> Add transaction</a>
+{% endblock %}
+
+{% block content %}
+<section class="stat-grid">
+  <article class="stat-card">
+    <div class="stat-icon bg-income"><i class="bi bi-arrow-down-left"></i></div>
+    <div class="stat-label">Income this month</div>
+    <div class="stat-value" data-testid="income">{{ totals.income|money }}</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-icon bg-expense"><i class="bi bi-arrow-up-right"></i></div>
+    <div class="stat-label">Expenses this month</div>
+    <div class="stat-value" data-testid="expense">{{ totals.expense|money }}</div>
+  </article>
+  <article class="stat-card">
+    <div class="stat-icon bg-net"><i class="bi bi-wallet2"></i></div>
+    <div class="stat-label">Net this month</div>
+    <div class="stat-value {% if totals.net < 0 %}text-negative{% endif %}" data-testid="net">{{ totals.net|money }}</div>
+    <div class="stat-foot">Overall balance <strong data-testid="balance">{{ balance|money }}</strong></div>
+  </article>
+  <article class="stat-card stat-card-budget">
+    <div class="d-flex justify-content-between align-items-start">
+      <div>
+        <div class="stat-label">Monthly budget</div>
+        <div class="stat-value" data-testid="budget-limit">{{ budget.limit|money if budget.limit else '—' }}</div>
+      </div>
+      {{ status_badge(budget) }}
+    </div>
+    {% if budget.limit %}
+      {{ budget_bar(budget) }}
+      <div class="stat-foot d-flex justify-content-between">
+        <span><strong data-testid="budget-percent">{{ budget.percent }}%</strong> used</span>
+        <span>
+          {% if budget.remaining >= 0 %}<strong data-testid="budget-remaining">{{ budget.remaining|money }}</strong> left
+          {% else %}<strong class="text-negative" data-testid="budget-remaining">{{ (-budget.remaining)|money }}</strong> over{% endif %}
+        </span>
+      </div>
+    {% else %}
+      <div class="stat-foot"><a href="{{ url_for('budgets.index', month=month_value) }}">Set a budget <i class="bi bi-arrow-right"></i></a></div>
+    {% endif %}
+  </article>
+</section>
+
+<section class="grid-2">
+  <article class="panel">
+    <header class="panel-head">
+      <h2 class="h6 mb-0">Expenses by category</h2>
+      <span class="text-muted small">{{ month_label }}</span>
+    </header>
+    {% if charts.category.labels %}
+      <div class="chart-box chart-doughnut"><canvas id="categoryChart" aria-label="Expenses by category chart" role="img"></canvas></div>
+    {% else %}
+      <div class="empty-state">
+        <i class="bi bi-pie-chart"></i>
+        <p>No expenses recorded for {{ month_label }}.</p>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('transactions.create', type='expense') }}">Add an expense</a>
+      </div>
+    {% endif %}
+  </article>
+  <article class="panel">
+    <header class="panel-head">
+      <h2 class="h6 mb-0">Income vs expenses</h2>
+      <span class="text-muted small">Last 6 months</span>
+    </header>
+    <div class="chart-box"><canvas id="trendChart" aria-label="Income versus expenses over the last six months" role="img"></canvas></div>
+  </article>
+</section>
+
+<section class="grid-2 grid-2-wide">
+  <article class="panel">
+    <header class="panel-head">
+      <h2 class="h6 mb-0">Recent transactions</h2>
+      <a class="small" href="{{ url_for('transactions.index') }}">View all</a>
+    </header>
+    {% if recent %}
+      <ul class="tx-list">
+        {% for tx in recent %}
+        <li>
+          {{ tx_icon(tx) }}
+          <div class="tx-main">
+            <div class="tx-title">{{ tx.note or tx.category }}</div>
+            <div class="tx-sub">{{ tx.category }} · {{ tx.transaction_date.strftime('%d %b %Y') }}{% if tx.receipt_key %} · <i class="bi bi-paperclip" title="Has receipt"></i>{% endif %}</div>
+          </div>
+          {{ amount(tx) }}
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        <i class="bi bi-inbox"></i>
+        <p>No transactions yet. Start by adding your income or an expense.</p>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('transactions.create') }}">Add your first transaction</a>
+      </div>
+    {% endif %}
+  </article>
+
+  <article class="panel">
+    <header class="panel-head">
+      <h2 class="h6 mb-0">Category budgets</h2>
+      <a class="small" href="{{ url_for('budgets.index', month=month_value) }}">Manage</a>
+    </header>
+    {% if category_budgets %}
+      <ul class="budget-list">
+        {% for s in category_budgets %}
+        <li>
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong>{{ s.budget.category }}</strong>
+            {{ status_badge(s) }}
+          </div>
+          {{ budget_bar(s, compact=True) }}
+          <div class="d-flex justify-content-between small text-muted mt-1">
+            <span>{{ s.spent|money }} of {{ s.limit|money }}</span><span>{{ s.percent }}%</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        <i class="bi bi-bullseye"></i>
+        <p>Add per-category limits, like Food or Shopping, to see them here.</p>
+      </div>
+    {% endif %}
+  </article>
+</section>
+
+<script type="application/json" id="chart-data">{{ charts|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

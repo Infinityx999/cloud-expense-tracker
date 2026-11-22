@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block body_class %}auth-body{% endblock %}
+{% block layout %}
+<div class="auth-wrap">
+  <section class="auth-panel">
+    <a class="brand brand-dark mb-4" href="{{ url_for('main.home') }}">
+      <span class="brand-mark"><i class="bi bi-cloud-check-fill"></i></span>
+      <span class="brand-text">Cloud<span>Ledger</span></span>
+    </a>
+    {% include "partials/_flash.html" %}
+    {% block auth_content %}{% endblock %}
+  </section>
+  <section class="auth-hero d-none d-lg-flex">
+    <div class="auth-hero-inner">
+      <span class="eyebrow">Cloud-Based Expense Tracker</span>
+      <h2>Know where every rupee goes.</h2>
+      <p>Track income and spending, set monthly budgets, keep receipts safely in Amazon S3 and get an email the moment you overspend.</p>
+      <ul class="hero-points">
+        <li><i class="bi bi-pie-chart-fill"></i> Category-wise spending charts</li>
+        <li><i class="bi bi-bell-fill"></i> Budget alerts via Amazon SNS</li>
+        <li><i class="bi bi-shield-lock-fill"></i> Private, encrypted receipt storage</li>
+      </ul>
+      <div class="hero-card">
+        <div class="d-flex justify-content-between small"><span>Monthly budget</span><span>72% used</span></div>
+        <div class="hero-bar"><span style="width:72%"></span></div>
+        <div class="d-flex justify-content-between mt-2"><strong>₹21,600</strong><span class="opacity-75">of ₹30,000</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

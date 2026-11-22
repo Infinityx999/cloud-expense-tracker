@@ -1,0 +1,9 @@
+{% macro field(f, type=None, placeholder='', help=None, attrs={}) %}
+<div class="mb-3">
+  {{ f.label(class="form-label") }}
+  {% set cls = "form-select" if f.type == "SelectField" else "form-control" %}
+  {{ f(class=cls ~ (" is-invalid" if f.errors else ""), placeholder=placeholder, **attrs) }}
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+  {% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+</div>
+{% endmacro %}

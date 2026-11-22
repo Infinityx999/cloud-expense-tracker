@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% from "partials/_tx_row.html" import tx_icon, amount %}
+{% block title %}Transactions{% endblock %}
+{% block heading %}Transactions{% endblock %}
+{% block subheading %}{{ pagination.total }} record{{ '' if pagination.total == 1 else 's' }}{% if active_filters %} matching your filters{% endif %}{% endblock %}
+{% block actions %}
+<a class="btn btn-light" href="{{ url_for('transactions.export_csv', **request.args.to_dict()) }}"><i class="bi bi-download me-1"></i><span class="d-none d-sm-inline">Export CSV</span></a>
+<a class="btn btn-primary" href="{{ url_for('transactions.create') }}"><i class="bi bi-plus-lg me-1"></i><span class="d-none d-sm-inline">Add transaction</span></a>
+{% endblock %}
+
+{% block content %}
+<form class="panel filter-bar" method="get" role="search" aria-label="Filter transactions">
+  <div class="filter-field filter-search">
+    <label class="form-label" for="q">Search notes</label>
+    <div class="input-icon"><i class="bi bi-search"></i>
+      <input class="form-control" type="search" id="q" name="q" value="{{ filters.q }}" placeholder="e.g. groceries">
+    </div>
+  </div>
+  <div class="filter-field">
+    <label class="form-label" for="type">Type</label>
+    <select class="form-select" id="type" name="type">
+      <option value="">All types</option>
+      <option value="income" {% if filters.type == 'income' %}selected{% endif %}>Income</option>
+      <option value="expense" {% if filters.type == 'expense' %}selected{% endif %}>Expense</option>
+    </select>
+  </div>
+  <div class="filter-field">
+    <label class="form-label" for="category">Category</label>
+    <select class="form-select" id="category" name="category">
+      <option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="filter-field">
+    <label class="form-label" for="month">Month</label>
+    <input class="form-control" type="month" id="month" name="month" value="{{ filters.month }}">
+  </div>
+  <div class="filter-field">
+    <label class="form-label" for="start">From</label>
+    <input class="form-control" type="date" id="start" name="start" value="{{ filters.start }}">
+  </div>
+  <div class="filter-field">
+    <label class="form-label" for="end">To</label>
+    <input class="form-control" type="date" id="end" name="end" value="{{ filters.end }}">
+  </div>
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1"></i>Apply</button>
+    {% if active_filters %}<a class="btn btn-light" href="{{ url_for('transactions.index') }}">Clear</a>{% endif %}
+  </div>
+</form>
+
+<div class="panel p-0">
+  {% if transactions %}
+  <div class="table-responsive">
+    <table class="table tx-table align-middle mb-0">
+      <thead>
+        <tr><th scope="col">Transaction</th><th scope="col">Category</th><th scope="col">Date</th>
+            <th scope="col" class="text-end">Amount</th><th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th></tr>
+      </thead>
+      <tbody>
+      {% for tx in transactions %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-3">
+              {{ tx_icon(tx) }}
+              <div>
+                <div class="tx-title">{{ tx.note or tx.category }}</div>
+                <div class="tx-sub text-capitalize">{{ tx.transaction_type }}
+                  {% if tx.receipt_key %} · <a href="{{ url_for('transactions.receipt', tx_id=tx.id) }}" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> Receipt</a>{% endif %}
+                </div>
+              </div>
+            </div>
+          </td>
+          <td><span class="cat-chip">{{ tx.category }}</span></td>
+          <td class="text-nowrap">{{ tx.transaction_date.strftime('%d %b %Y') }}</td>
+          <td class="text-end text-nowrap">{{ amount(tx) }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-icon btn-sm" href="{{ url_for('transactions.edit', tx_id=tx.id) }}" aria-label="Edit transaction"><i class="bi bi-pencil"></i></a>
+            <form class="d-inline" method="post" action="{{ url_for('transactions.delete', tx_id=tx.id) }}"
+                  data-confirm="Delete this {{ tx.transaction_type }} of {{ tx.amount|money }}? This cannot be undone.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-icon btn-sm btn-icon-danger" type="submit" aria-label="Delete transaction"><i class="bi bi-trash3"></i></button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagination.pages > 1 %}
+  <nav class="d-flex justify-content-between align-items-center p-3 border-top" aria-label="Pagination">
+    <span class="small text-muted">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+    {% set args = request.args.to_dict() %}
+    {% set _ = args.pop('page', None) %}
+    <div class="btn-group">
+      <a class="btn btn-light btn-sm {% if not pagination.has_prev %}disabled{% endif %}" href="{{ url_for('transactions.index', page=pagination.prev_num, **args) }}">Previous</a>
+      <a class="btn btn-light btn-sm {% if not pagination.has_next %}disabled{% endif %}" href="{{ url_for('transactions.index', page=pagination.next_num, **args) }}">Next</a>
+    </div>
+  </nav>
+  {% endif %}
+  {% else %}
+    <div class="empty-state py-5">
+      <i class="bi bi-search"></i>
+      {% if active_filters %}
+        <p>No transactions match these filters.</p>
+        <a class="btn btn-sm btn-light" href="{{ url_for('transactions.index') }}">Clear filters</a>
+      {% else %}
+        <p>You haven't recorded any transactions yet.</p>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('transactions.create') }}">Add your first transaction</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

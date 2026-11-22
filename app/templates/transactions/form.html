@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "partials/_field.html" import field %}
+{% block title %}{{ 'Edit' if tx else 'Add' }} transaction{% endblock %}
+{% block heading %}{{ 'Edit transaction' if tx else 'Add transaction' }}{% endblock %}
+{% block subheading %}{{ 'Update the details below.' if tx else 'Record income or an expense.' }}{% endblock %}
+
+{% block content %}
+<div class="form-layout">
+  <form class="panel form-panel" method="post" enctype="multipart/form-data" novalidate>
+    {{ form.hidden_tag() }}
+
+    <fieldset class="mb-4">
+      <legend class="form-label">Type</legend>
+      <div class="type-toggle">
+        {% for sub in form.transaction_type %}
+          {{ sub(class="btn-check", **{"data-type-radio": ""}) }}
+          <label class="btn type-{{ sub.data }}" for="{{ sub.id }}">
+            <i class="bi {{ 'bi-arrow-up-right' if sub.data == 'expense' else 'bi-arrow-down-left' }} me-1"></i>{{ sub.label.text }}
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <div class="row g-3">
+      <div class="col-sm-6">
+        <label class="form-label" for="{{ form.amount.id }}">Amount</label>
+        <div class="input-group {% if form.amount.errors %}has-validation{% endif %}">
+          <span class="input-group-text">{{ currency_symbol }}</span>
+          {{ form.amount(class="form-control" ~ (" is-invalid" if form.amount.errors else ""), placeholder="0.00", inputmode="decimal", step="0.01", min="0.01", type="number") }}
+          {% for e in form.amount.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+      <div class="col-sm-6">
+        {{ field(form.transaction_date, attrs={"type": "date"}) }}
+      </div>
+    </div>
+
+    {{ field(form.category, attrs={"data-category-select": ""}) }}
+    {{ field(form.note, placeholder="e.g. Weekly groceries at D-Mart", attrs={"maxlength": 255}) }}
+
+    <div class="mb-3">
+      {{ form.receipt.label(class="form-label") }}
+      {% if tx and tx.receipt_key %}
+        <div class="current-receipt">
+          <i class="bi bi-file-earmark-check"></i>
+          <a href="{{ url_for('transactions.receipt', tx_id=tx.id) }}" target="_blank" rel="noopener">{{ tx.receipt_filename or 'View receipt' }}</a>
+          <div class="form-check ms-auto">
+            {{ form.remove_receipt(class="form-check-input") }} {{ form.remove_receipt.label(class="form-check-label small") }}
+          </div>
+        </div>
+      {% endif %}
+      <label class="dropzone {% if form.receipt.errors %}is-invalid{% endif %}" for="{{ form.receipt.id }}">
+        <i class="bi bi-cloud-arrow-up"></i>
+        <span data-file-label>{{ 'Upload a new file to replace it' if tx and tx.receipt_key else 'Click to choose a receipt' }}</span>
+        <small class="text-muted">JPG, PNG or PDF · up to {{ config.MAX_RECEIPT_MB }} MB</small>
+        {{ form.receipt(class="visually-hidden", accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf") }}
+      </label>
+      {% for e in form.receipt.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+    </div>
+
+    <div class="d-flex gap-2 justify-content-end mt-4">
+      <a class="btn btn-light" href="{{ url_for('transactions.index') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>{{ 'Save changes' if tx else 'Add transaction' }}</button>
+    </div>
+  </form>
+
+  <aside class="panel form-aside d-none d-xl-block">
+    <h2 class="h6">Tips</h2>
+    <ul class="small text-muted ps-3 mb-0">
+      <li class="mb-2">Categories change automatically for income and expenses.</li>
+      <li class="mb-2">Receipts are stored privately in Amazon S3 and opened through a link that expires in minutes.</li>
+      <li>Adding an expense that pushes you over a budget sends one email alert for that month.</li>
+    </ul>
+  </aside>
+</div>
+<script type="application/json" id="categories-by-type">{{ categories_by_type|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/transaction-form.js') }}"></script>
+{% endblock %}

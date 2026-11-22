@@ -1,0 +1,11 @@
+{% macro status_badge(s) %}
+<span class="status-badge status-{{ s.key }}"><i class="bi {{ s.icon }}" aria-hidden="true"></i> {{ s.label }}</span>
+{% endmacro %}
+
+{% macro budget_bar(s, compact=False) %}
+<div class="budget-bar {% if compact %}budget-bar-sm{% endif %}" role="progressbar"
+     aria-label="{{ s.label }}: {{ s.percent }}% of budget used"
+     aria-valuenow="{{ s.bar_percent }}" aria-valuemin="0" aria-valuemax="100">
+  <span class="fill fill-{{ s.key }}" style="width: {{ s.bar_percent }}%"></span>
+</div>
+{% endmacro %}
