@@ -7,7 +7,7 @@ import uuid
 from flask import Flask, g, render_template, request
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from config import config_by_name
+from config import apply_runtime_env, config_by_name
 
 from .extensions import csrf, db, login_manager
 
@@ -20,6 +20,7 @@ def create_app(config_name: str | None = None) -> Flask:
 
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_class)
+    apply_runtime_env(app.config, config_name)
     os.makedirs(app.instance_path, exist_ok=True)
 
     _configure_logging(app)

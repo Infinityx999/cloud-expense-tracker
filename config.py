@@ -82,6 +82,24 @@ class ProductionConfig(Config):
             raise RuntimeError(f"Missing required production environment variables: {', '.join(missing)}")
 
 
+def apply_runtime_env(app_config: dict, config_name: str) -> None:
+    """Re-read environment variables when the app is created.
+
+    Class attributes above are evaluated once at import time; this makes sure
+    values set later (e.g. by systemd, Docker or tests) are always honoured.
+    """
+    if config_name == "testing":
+        return
+    env = os.environ
+    if env.get("SECRET_KEY"):
+        app_config["SECRET_KEY"] = env["SECRET_KEY"]
+    if env.get("DATABASE_URL"):
+        app_config["SQLALCHEMY_DATABASE_URI"] = _normalise_db_url(env["DATABASE_URL"])
+    for key in ("AWS_REGION", "S3_BUCKET_NAME", "SNS_TOPIC_ARN", "LOCAL_UPLOAD_DIR", "CURRENCY_SYMBOL"):
+        if key in env:
+            app_config[key] = env[key]
+
+
 config_by_name = {
     "development": DevelopmentConfig,
     "testing": TestingConfig,

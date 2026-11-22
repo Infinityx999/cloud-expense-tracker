@@ -1,5 +1,4 @@
 """Health check, persistence, production config, security headers, error pages."""
-import importlib
 import os
 import subprocess
 import sys
@@ -34,29 +33,27 @@ def test_health_reports_db_failure(app, client, monkeypatch):
 
 def test_persistence_across_app_restart(tmp_path, monkeypatch):
     """Data written by one app instance is visible to a fresh instance (like a new EC2 in the ASG)."""
-    db_url = f"sqlite:///{tmp_path / 'persist.db'}"
-    monkeypatch.setenv("DATABASE_URL", db_url)
-    import config
-    importlib.reload(config)
-    try:
-        app1 = create_app("development")
-        app1.config["WTF_CSRF_ENABLED"] = False
-        c1 = app1.test_client()
-        register(c1)
-        add_tx(c1, "4321.00", note="Persisted")
-        with app1.app_context():
-            db.engine.dispose()
+    db_path = tmp_path / "persist.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_path}")
+    monkeypatch.setenv("LOCAL_UPLOAD_DIR", str(tmp_path / "uploads"))
 
-        app2 = create_app("development")  # "restart"
-        app2.config["WTF_CSRF_ENABLED"] = False
-        c2 = app2.test_client()
-        assert login(c2).status_code == 302
-        assert b"Persisted" in c2.get("/transactions/").data
-        with app2.app_context():
-            db.engine.dispose()
-    finally:
-        monkeypatch.delenv("DATABASE_URL")
-        importlib.reload(config)
+    app1 = create_app("development")
+    assert app1.config["SQLALCHEMY_DATABASE_URI"].endswith("persist.db")
+    app1.config["WTF_CSRF_ENABLED"] = False
+    c1 = app1.test_client()
+    register(c1)
+    add_tx(c1, "4321.00", note="Persisted")
+    with app1.app_context():
+        db.engine.dispose()
+    assert db_path.exists()
+
+    app2 = create_app("development")  # "restart"
+    app2.config["WTF_CSRF_ENABLED"] = False
+    c2 = app2.test_client()
+    assert login(c2).status_code == 302
+    assert b"Persisted" in c2.get("/transactions/").data
+    with app2.app_context():
+        db.engine.dispose()
 
 
 def test_production_requires_secrets(monkeypatch):
@@ -70,6 +67,8 @@ def test_production_config_safe_defaults(monkeypatch, tmp_path):
     monkeypatch.setenv("SECRET_KEY", "x" * 32)
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'p.db'}")
     app = create_app("production")
+    assert app.config["SQLALCHEMY_DATABASE_URI"].endswith("p.db")  # env read at start-up
+    assert app.config["SECRET_KEY"] == "x" * 32
     assert app.debug is False
     assert app.config["SESSION_COOKIE_HTTPONLY"] is True
     assert app.config.get("WTF_CSRF_ENABLED", True) is True
