@@ -83,13 +83,11 @@ def _register_request_hooks(app: Flask) -> None:
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'self'; "
-            "script-src 'self' https://cdn.jsdelivr.net; "
-            # inline style attributes are needed for dynamic progress-bar widths
-            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
-            "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; "
-            "img-src 'self' data: https:; frame-src 'self' https:; object-src 'none'; "
-            "base-uri 'self'; form-action 'self'",
+            # All CSS/JS/fonts are served from /static (no CDN). Inline style
+            # attributes are allowed only for dynamic progress-bar widths.
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "font-src 'self'; img-src 'self' data:; object-src 'none'; "
+            "base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
         )
         if request.path != "/health":
             elapsed_ms = (time.perf_counter() - g.get("start", time.perf_counter())) * 1000

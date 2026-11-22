@@ -157,7 +157,7 @@ a { text-decoration: none; }
 .tx-table td { padding: .85rem 1.25rem; border-color: #f1f5f9; }
 .tx-table tbody tr:hover { background: #fafbff; }
 
-.filter-bar { display: grid; grid-template-columns: 2fr repeat(5, 1fr) auto; gap: .75rem; align-items: end; }
+.filter-bar { display: grid; grid-template-columns: minmax(160px, 1.6fr) minmax(130px, 1fr) minmax(160px, 1.2fr) repeat(3, minmax(150px, 1.2fr)) auto; gap: .75rem; align-items: end; }
 .filter-field .form-label { font-size: .75rem; margin-bottom: .3rem; }
 .filter-actions { display: flex; gap: .5rem; }
 .input-icon { position: relative; }

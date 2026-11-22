@@ -88,11 +88,8 @@ def _handle_receipt(tx: Transaction, form: TransactionForm) -> bool:
     if upload and getattr(upload, "filename", ""):
         try:
             stored = storage.save_receipt(upload, current_user.id)
-        except storage.ReceiptError as exc:
+        except (storage.ReceiptError, storage.StorageError) as exc:
             form.receipt.errors.append(str(exc))
-            return False
-        except storage.StorageError as exc:
-            flash(str(exc), "danger")
             return False
         old_key = tx.receipt_key
         tx.receipt_key, tx.receipt_filename = stored.key, stored.original_filename
